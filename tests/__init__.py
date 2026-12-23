@@ -1,0 +1,1 @@
+"""QuantEdge test suite package."""
