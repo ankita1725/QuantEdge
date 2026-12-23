@@ -216,3 +216,15 @@ def test_render_figure_disables_streamlit_theme_override(monkeypatch) -> None:
     monkeypatch.setattr(st, "plotly_chart", lambda fig, **kw: calls.append(kw))
     D.render_figure(charts.weights_chart({"A": 1.0}))
     assert calls == [{"theme": None}]
+
+
+def test_scalar_display_table_rounds_for_display_only() -> None:
+    src = {"total_return": 4.937585558640376, "n_observations": 1506, "ok": True, "gap": float("nan"),
+           "missing": None, "mode": "constant_weight", "nested": {"a": [1, 2]}, "long": "x" * 200}
+    t = D.scalar_display_table(src)
+    assert list(t.columns) == ["Item", "Value"]
+    v = dict(zip(t["Item"], t["Value"]))
+    assert v["total return"] == "4.938" and v["n observations"] == "1,506" and v["ok"] == "yes"
+    assert v["gap"] == D.NA and v["missing"] == D.NA and v["mode"] == "constant_weight"
+    assert v["nested"] == '{"a": [1, 2]}' and len(v["long"]) == 90 and v["long"].endswith("…")
+    assert src["total_return"] == 4.937585558640376  # input untouched

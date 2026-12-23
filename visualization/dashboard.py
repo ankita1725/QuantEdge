@@ -13,6 +13,7 @@ Conventions:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
 from typing import Any, Sequence
 
@@ -377,6 +378,32 @@ def render_figure(fig: Any) -> None:
     import streamlit as st
 
     st.plotly_chart(fig, theme=None)
+
+
+def scalar_display_table(values: dict[str, Any], max_chars: int = 90) -> pd.DataFrame:
+    """Two-column ``Item``/``Value`` table of stored results, for reading (display only).
+
+    Floats are shown with 4 significant digits, missing values as ``n/a`` and nested values as short
+    JSON. The stored numbers are never changed.
+    """
+    rows = []
+    for name, v in values.items():
+        if isinstance(v, (bool, np.bool_)):
+            text = "yes" if v else "no"
+        elif isinstance(v, (int, np.integer)):
+            text = f"{int(v):,}"
+        elif isinstance(v, (float, np.floating)):
+            text = NA if not math.isfinite(float(v)) else f"{float(v):.4g}"
+        elif v is None:
+            text = NA
+        elif isinstance(v, str):
+            text = v
+        else:
+            text = json.dumps(v, default=str)
+        if len(text) > max_chars:
+            text = text[: max_chars - 1] + "…"
+        rows.append({"Item": str(name).replace("_", " "), "Value": text})
+    return pd.DataFrame(rows, columns=["Item", "Value"])
 
 
 def render_table(df: pd.DataFrame) -> None:

@@ -57,8 +57,8 @@ def render() -> None:
         else:
             scalars[name] = value
     if scalars:
-        st.caption("Numbers and notes")
-        st.json(to_jsonable(scalars))
+        st.caption("Numbers and notes (shown to 4 significant digits; stored values are exact)")
+        D.render_table(D.scalar_display_table(to_jsonable(scalars)))
 
     with st.expander("Delete this run"):
         confirm = st.checkbox(f"I understand run #{run['id']} will be permanently deleted", key=f"del_ok_{run['id']}")
