@@ -336,7 +336,7 @@ def render_metric_cards(cards: Sequence[MetricCard], columns: int = 4) -> None:
     for start in range(0, len(cards), columns):
         row = cards[start:start + columns]
         for col, card in zip(st.columns(columns), row):
-            col.metric(card.label, card.value, help=card.help)
+            col.metric(card.label, card.value, help=card.help, border=True)
 
 
 def render_warnings(messages: Sequence[str], title: str = "Notes on this result") -> None:

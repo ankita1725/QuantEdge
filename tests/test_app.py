@@ -25,7 +25,7 @@ from strategies.moving_average import MovingAverageCrossover
 from visualization import dashboard as D
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
-PAGES = ["Overview", "Portfolio and risk", "Backtest", "Strategy comparison", "Monte Carlo", "Stress and anomalies", "Saved results"]
+PAGES = ["Introduction", "Overview", "Portfolio and risk", "Backtest", "Strategy comparison", "Monte Carlo", "Stress and anomalies", "Saved results"]
 
 
 @pytest.fixture(scope="module")
@@ -78,6 +78,7 @@ def test_every_page_renders_without_errors_on_defaults(at) -> None:
 
 
 def test_overview_shows_sample_caveat_and_correct_counts(at, clean) -> None:
+    go(at, "Overview")
     m = metrics(at)
     assert m["Assets in portfolio"] == "5" and m["Trading days"] == f"{len(clean):,}"
     assert m["First date"] == D.format_date(clean.index[0]) and m["Last date"] == D.format_date(clean.index[-1])
@@ -107,6 +108,7 @@ def test_sidebar_inputs_change_the_results(at, clean) -> None:
 
 
 def test_custom_weights_must_total_100_and_are_never_renormalised(at, clean) -> None:
+    go(at, "Overview")
     at.sidebar.radio(key="weighting").set_value("Custom (%)").run()
     ok(at)
     assert not at.sidebar.error  # 5 x 20.00 = 100
@@ -267,7 +269,11 @@ def test_saved_page_works_without_market_data_and_when_empty(db_path) -> None:
     at.sidebar.radio(key="data_source").set_value("Upload CSV").run()
     ok(at)
     assert any("Upload a CSV" in c.value for c in at.sidebar.caption)
+    go(at, "Overview")
     assert any("Load price data" in i.value for i in at.info)
+    go(at, "Introduction")
+    ok(at)
+    assert not at.info and at.title[0].value == "QuantEdge"  # the introduction needs no data
     go(at, "Saved results")
     ok(at)
     assert any("Nothing saved yet" in i.value for i in at.info)
@@ -282,6 +288,7 @@ def test_yahoo_download_errors_are_shown_and_success_loads_data(db_path, monkeyp
     monkeypatch.setattr(common, "fetch_yfinance", boom)
     at = AppTest.from_file(APP, default_timeout=60).run()
     at.sidebar.radio(key="data_source").set_value("Download from Yahoo Finance").run()
+    go(at, "Overview")
     at.sidebar.button(key="yf_go").click().run()
     ok(at)
     assert any("did not work" in e.value for e in at.sidebar.error)
@@ -296,8 +303,29 @@ def test_yahoo_download_errors_are_shown_and_success_loads_data(db_path, monkeyp
 def test_engine_validation_errors_are_shown_not_raised(at) -> None:
     # one asset only: correlation is skipped gracefully and the other pages still run
     at.sidebar.multiselect(key="assets_Bundled sample").set_value(["AAPL"]).run()
+    go(at, "Overview")
     ok(at)
     assert any("at least two assets" in i.value for i in at.info)
     for page in ("Portfolio and risk", "Backtest", "Strategy comparison", "Monte Carlo", "Stress and anomalies"):
         go(at, page)
         ok(at)
+
+
+def test_introduction_is_the_first_page_and_explains_every_section(at) -> None:
+    from app_pages.intro import SECTIONS
+
+    ok(at)
+    assert at.sidebar.radio(key="section").value == "Introduction"
+    assert at.title[0].value == "QuantEdge"
+    body = " ".join(m.value for m in at.markdown)
+    assert all(name in body for name, _, _ in SECTIONS)  # nothing in the app is left unexplained
+    assert {name for name, _, _ in SECTIONS} == set(PAGES) - {"Introduction"}
+    assert any("hindsight" in m.value for m in at.markdown)  # the sample-data caveat is on the front page
+    assert not at.exception and not at.metric  # no analysis runs on the front page
+
+
+def test_start_button_opens_the_overview(at) -> None:
+    at.button(key="intro_start").click().run()
+    ok(at)
+    assert at.sidebar.radio(key="section").value == "Overview"
+    assert metrics(at)["Assets in portfolio"] == "5"

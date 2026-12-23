@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app_pages import backtest, comparison, monte_carlo, overview, risk, saved, stress_anomaly
+from app_pages import backtest, comparison, intro, monte_carlo, overview, risk, saved, stress_anomaly
 from app_pages.common import build_context
 from visualization.dashboard import GENERAL_DISCLAIMER, render_disclaimer
 
-st.set_page_config(page_title="QuantEdge", layout="wide")
+st.set_page_config(page_title="QuantEdge: portfolio risk and strategy lab", layout="wide")
 
 PAGES = {
+    "Introduction": None,  # needs no market data
     "Overview": overview.render,
     "Portfolio and risk": risk.render,
     "Backtest": backtest.render,
@@ -33,7 +34,7 @@ def main() -> None:
     ctx = build_context()
 
     if PAGES[page] is None:
-        saved.render()
+        (intro if page == "Introduction" else saved).render()
     elif ctx is None:
         st.title("QuantEdge")
         st.info("Load price data and set the portfolio in the sidebar to begin.")
