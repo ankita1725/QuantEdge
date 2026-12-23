@@ -123,6 +123,11 @@ QuantEdge so users interpret results accurately.
 29. **The interface was tested headlessly:** The pages are tested with Streamlit's scripted test runner and
     a real server start, which verifies logic and numbers. Layout and chart appearance in a browser at
     different window sizes are not covered by tests.
+30. **Saved results on a public host are temporary:** When the app is served from a `*.streamlit.app`
+    address, each visitor gets a private in-memory database, so saved runs are invisible to other visitors
+    but vanish when the tab is closed or the app restarts. Set `QUANTEDGE_DB_PATH` to force one shared file
+    (for a private deployment). Detection uses the request's `Host` header; other public hosts need their
+    suffix added to `PUBLIC_HOST_SUFFIXES` in `app_pages/common.py`.
 
 ## Scope & Usage Disclaimer
 

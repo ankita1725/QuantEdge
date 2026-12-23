@@ -30,5 +30,4 @@ def render(ctx: Context) -> None:
         D.render_figure(charts.rolling_volatility_chart(chosen.portfolio_returns))
     with right:
         D.render_figure(charts.return_distribution_chart(chosen.portfolio_returns, report.var_95, report.cvar_95, report.confidence))
-    D.render_disclaimer(D.GENERAL_DISCLAIMER)
     save_controls(ctx, "risk", lambda db, pid, lab: db.save_risk_report(report, pid, lab))

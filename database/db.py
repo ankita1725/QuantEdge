@@ -317,6 +317,15 @@ class Database:
         with self._lock:
             self._conn.close()
 
+    def __del__(self) -> None:
+        # A per-session database is dropped when its session ends; close it instead of leaking the handle.
+        conn = getattr(self, "_conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # interpreter shutdown or already closed
+                pass
+
     def __enter__(self) -> "Database":
         return self
 

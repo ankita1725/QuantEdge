@@ -7,8 +7,8 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 
-from app_pages.common import database
-from database.db import RUN_KINDS, resolve_db_path, to_jsonable
+from app_pages.common import database, storage_description
+from database.db import RUN_KINDS, to_jsonable
 from visualization import dashboard as D
 
 
@@ -20,8 +20,8 @@ def render() -> None:
     except (sqlite3.Error, OSError, RuntimeError) as exc:
         st.error(f"The database could not be opened: {exc}")
         return
-    st.caption(f"Stored locally in {resolve_db_path(None)}. Only results and settings are stored, never credentials. "
-               "The file is not encrypted.")
+    st.caption(f"Stored in {storage_description()}. Only results and settings are stored, never credentials. "
+               "Nothing is encrypted.")
 
     st.subheader("Portfolios")
     if not portfolios:

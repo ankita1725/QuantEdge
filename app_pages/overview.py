@@ -20,8 +20,8 @@ def render(ctx: Context) -> None:
     D.render_metric_cards([
         D.MetricCard("Assets in portfolio", str(len(ctx.assets))),
         D.MetricCard("Trading days", f"{len(prices):,}"),
-        D.MetricCard("First date", D.format_date(prices.index[0])),
-        D.MetricCard("Last date", D.format_date(prices.index[-1])),
+        D.MetricCard("Data starts", D.format_month_year(prices.index[0]), help=f"First trading day: {D.format_date(prices.index[0])}"),
+        D.MetricCard("Data ends", D.format_month_year(prices.index[-1]), help=f"Last trading day: {D.format_date(prices.index[-1])}"),
     ])
     with st.expander("How the data was cleaned"):
         st.text(ctx.cleaning.summary())

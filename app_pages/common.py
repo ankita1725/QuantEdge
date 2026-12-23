@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import io
+import os
 import sqlite3
 from typing import Any, Callable
 
@@ -181,7 +182,46 @@ def get_database(path: str) -> Database:
     return Database(path)
 
 
+PUBLIC_HOST_SUFFIXES: tuple[str, ...] = (".streamlit.app",)
+_SESSION_DB_KEY = "_session_database"
+
+
+def _request_host() -> str:
+    """Host name the browser used to reach this app ('' when unknown, e.g. in tests)."""
+    try:
+        return str(st.context.headers.get("Host", "") or "")
+    except Exception:  # no request context (bare mode, tests)
+        return ""
+
+
+def host_is_public(host: str) -> bool:
+    """True for a shared public host such as Streamlit Community Cloud."""
+    h = host.lower().split(":")[0]
+    return any(h.endswith(suffix) for suffix in PUBLIC_HOST_SUFFIXES)
+
+
+def is_hosted() -> bool:
+    """True when many strangers share this server.
+
+    An explicit ``QUANTEDGE_DB_PATH`` always means "use that file", so it turns this off.
+    """
+    return not os.environ.get("QUANTEDGE_DB_PATH") and host_is_public(_request_host())
+
+
+def storage_description() -> str:
+    """Where saved results live, in words for the person using the page."""
+    if is_hosted():
+        return ("this browser session only. This is a public demo, so nobody else can see your saved results, "
+                "and they disappear when you close the tab or the app restarts")
+    return resolve_db_path(None)
+
+
 def database() -> Database:
+    """The database for this visitor: private and in memory on a public host, the shared file otherwise."""
+    if is_hosted():
+        if _SESSION_DB_KEY not in st.session_state:
+            st.session_state[_SESSION_DB_KEY] = Database(":memory:")
+        return st.session_state[_SESSION_DB_KEY]
     return get_database(resolve_db_path(None))
 
 
@@ -215,7 +255,7 @@ def ensure_portfolio(db: Database, ctx: Context) -> int:
 def save_controls(ctx: Context, key: str, saver: Callable[[Database, int, str], int]) -> None:
     """An expander with a Save button; ``saver(db, portfolio_id, label)`` stores the current result."""
     with st.expander("Save this result"):
-        st.caption(f"Saved under the portfolio '{ctx.portfolio_name or '(name missing)'}' in {resolve_db_path(None)}.")
+        st.caption(f"Saved under the portfolio '{ctx.portfolio_name or '(name missing)'}' in {storage_description()}.")
         label = st.text_input("Label (optional)", key=f"{key}_label", max_chars=config_label_max())
         if st.button("Save to database", key=f"{key}_save"):
             try:

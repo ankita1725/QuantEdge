@@ -81,7 +81,7 @@ def test_overview_shows_sample_caveat_and_correct_counts(at, clean) -> None:
     go(at, "Overview")
     m = metrics(at)
     assert m["Assets in portfolio"] == "5" and m["Trading days"] == f"{len(clean):,}"
-    assert m["First date"] == D.format_date(clean.index[0]) and m["Last date"] == D.format_date(clean.index[-1])
+    assert m["Data starts"] == D.format_month_year(clean.index[0]) and m["Data ends"] == D.format_month_year(clean.index[-1])
     assert any("hindsight" in w.value for w in at.warning)
     corr_metrics = [k for k in m if "correlation" in k.lower() or "Diversification" in k]
     assert len(corr_metrics) == 2
@@ -329,3 +329,52 @@ def test_start_button_opens_the_overview(at) -> None:
     ok(at)
     assert at.sidebar.radio(key="section").value == "Overview"
     assert metrics(at)["Assets in portfolio"] == "5"
+
+
+def test_general_disclaimer_is_shown_once_per_page(at) -> None:
+    """Regression: the risk page used to repeat the footer disclaimer."""
+    for page in ("Overview", "Portfolio and risk"):
+        go(at, page)
+        n = sum("educational and research tool" in c.value for c in at.caption)
+        assert n == 1, (page, n)
+
+
+# ---------------------------------------------------------------------------
+# Public hosting: each visitor gets a private database
+# ---------------------------------------------------------------------------
+def test_public_host_detection() -> None:
+    from app_pages.common import host_is_public
+
+    assert host_is_public("quantedge-abc.streamlit.app")
+    assert host_is_public("QuantEdge-ABC.Streamlit.App:443")
+    assert not host_is_public("localhost:8501") and not host_is_public("") and not host_is_public("evilstreamlit.app.example.com")
+
+
+def test_public_host_saves_stay_private_to_the_session(tmp_path, monkeypatch) -> None:
+    """On a public host results go to a per-session in-memory DB: no shared file, no cross-visitor leak."""
+    monkeypatch.delenv("QUANTEDGE_DB_PATH", raising=False)
+    monkeypatch.setattr("config.DEFAULT_DB_PATH", tmp_path / "shared.db")
+    monkeypatch.setattr("app_pages.common._request_host", lambda: "quantedge-x.streamlit.app")
+
+    first = AppTest.from_file(APP, default_timeout=90).run()
+    go(first, "Portfolio and risk")
+    first.button(key="risk_save").click().run()
+    ok(first)
+    assert any("Saved as run #1" in s.value for s in first.success)
+    go(first, "Saved results")
+    assert first.selectbox(key="saved_run_id").options == ["1"]
+    assert any("this browser session only" in c.value for c in first.caption)
+
+    second = go(AppTest.from_file(APP, default_timeout=90).run(), "Saved results")  # another visitor
+    ok(second)
+    assert any("Nothing saved yet" in i.value for i in second.info)
+    assert not (tmp_path / "shared.db").exists()
+
+
+def test_explicit_db_path_overrides_public_host_detection(db_path, monkeypatch) -> None:
+    monkeypatch.setattr("app_pages.common._request_host", lambda: "quantedge-x.streamlit.app")
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    go(at, "Portfolio and risk")
+    at.button(key="risk_save").click().run()
+    with Database(db_path) as db:
+        assert len(db.list_runs()) == 1

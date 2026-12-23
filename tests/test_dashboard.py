@@ -62,6 +62,8 @@ def test_formatters_values() -> None:
     assert D.format_money(1234.567, digits=2) == "$1,234.57"
     assert D.format_date(pd.Timestamp("2024-03-01 13:30")) == "2024-03-01"
     assert D.format_date(None) == D.NA and D.format_date(pd.NaT) == D.NA
+    assert D.format_month_year(pd.Timestamp("2024-03-01 13:30")) == "Mar 2024"
+    assert D.format_month_year(None) == D.NA and D.format_month_year(pd.NaT) == D.NA
 
 
 def test_format_percent_does_not_confuse_numpy_bool() -> None:

@@ -78,6 +78,16 @@ def format_date(x: Any) -> str:
         return NA
 
 
+def format_month_year(x: Any) -> str:
+    """Format a timestamp as ``Jan 2020`` (short enough for a metric card); missing -> ``n/a``."""
+    if x is None or (not isinstance(x, (str, pd.Timestamp)) and pd.isna(x)):
+        return NA
+    try:
+        return pd.Timestamp(x).strftime("%b %Y")
+    except (ValueError, TypeError):
+        return NA
+
+
 # ---------------------------------------------------------------------------
 # Metric cards
 # ---------------------------------------------------------------------------

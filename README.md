@@ -69,7 +69,8 @@ starting capital and risk-free rate. The sections are:
 | Saved results | Browse and delete results saved to the local SQLite database |
 
 Saved results go to `data/processed/quantedge.db` (change it with the `QUANTEDGE_DB_PATH` environment
-variable). The file is local, unencrypted and git-ignored.
+variable). The file is local, unencrypted and git-ignored. On a public `*.streamlit.app` deployment the
+app instead keeps each visitor's saved results in a private in-memory database (see limitation 30).
 
 ## Documentation
 
