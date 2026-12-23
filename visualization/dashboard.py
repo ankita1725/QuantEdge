@@ -143,8 +143,11 @@ def monte_carlo_metric_cards(result: MonteCarloResult) -> list[MetricCard]:
     ci_text = f"{format_percent(ci[0], 0)} to {format_percent(ci[1], 0)}" if ci is not None and len(ci) == 2 else NA
     return [
         MetricCard("Median end value", format_money(s["terminal_median"]), f"Median of {n:,} simulated paths after {horizon} trading days."),
-        MetricCard("5th to 95th percentile", f"{format_money(s['terminal_p5'])} to {format_money(s['terminal_p95'])}",
-                   "Treats the estimated drift and volatility as known, so it understates the real uncertainty."),
+        MetricCard("5th percentile end value", format_money(s["terminal_p5"]),
+                   "5% of simulated paths ended below this. Treats the estimated drift and volatility as known, "
+                   "so it understates the real uncertainty."),
+        MetricCard("95th percentile end value", format_money(s["terminal_p95"]),
+                   "5% of simulated paths ended above this."),
         MetricCard("Chance of a loss", format_percent(s["probability_of_loss"]), "Share of paths ending below the starting value."),
         MetricCard("Expected shortfall 95%", format_percent(s["expected_shortfall_95"]), "Average loss across the worst 5% of paths."),
         MetricCard("Median max drawdown", format_percent(s["median_max_drawdown"], 0)),
@@ -355,10 +358,15 @@ def render_disclaimer(text: str = GENERAL_DISCLAIMER) -> None:
 
 
 def render_figure(fig: Any) -> None:
-    """Draw a Plotly figure at full width."""
+    """Draw a Plotly figure at full width.
+
+    ``theme=None`` keeps the colours the chart builders set (dark text on a white plot area).
+    With Streamlit's default theme override, a dark-mode browser turns the axis text light grey
+    on that white background, which makes it nearly unreadable.
+    """
     import streamlit as st
 
-    st.plotly_chart(fig)
+    st.plotly_chart(fig, theme=None)
 
 
 def render_table(df: pd.DataFrame) -> None:

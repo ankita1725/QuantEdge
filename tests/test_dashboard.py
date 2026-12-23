@@ -111,9 +111,10 @@ def test_monte_carlo_cards_match_summary(real) -> None:
     cards = _by_label(D.monte_carlo_metric_cards(mc))
     assert cards["Median end value"].value == D.format_money(mc.summary["terminal_median"])
     assert cards["Chance of a loss"].value == D.format_percent(mc.summary["probability_of_loss"])
-    assert cards["5th to 95th percentile"].value == (
-        f"{D.format_money(mc.summary['terminal_p5'])} to {D.format_money(mc.summary['terminal_p95'])}"
-    )
+    assert cards["5th percentile end value"].value == D.format_money(mc.summary["terminal_p5"])
+    assert cards["95th percentile end value"].value == D.format_money(mc.summary["terminal_p95"])
+    # every card value must be short enough for a metric tile (long values are cut off with an ellipsis)
+    assert all(len(c.value) <= 12 for c in cards.values()), [c.value for c in cards.values()]
     assert cards["Expected shortfall 95%"].value == D.format_percent(mc.summary["expected_shortfall_95"])
     with pytest.raises(ValueError, match="MonteCarloResult"):
         D.monte_carlo_metric_cards(object())  # type: ignore[arg-type]
@@ -202,3 +203,14 @@ def test_render_helpers_run_in_streamlit_without_exceptions() -> None:
     assert [e.label for e in at.expander] == ["Notes on this result (1)"]  # nothing drawn for empty warnings
     assert any("careful" in m.value for m in at.markdown)
     assert [c.value for c in at.caption] == ["Model-based scenarios, not predictions."]
+
+
+def test_render_figure_disables_streamlit_theme_override(monkeypatch) -> None:
+    """Regression: with the default theme a dark-mode browser drew light-grey axis text on the white chart."""
+    st = pytest.importorskip("streamlit")
+    from visualization import charts
+
+    calls = []
+    monkeypatch.setattr(st, "plotly_chart", lambda fig, **kw: calls.append(kw))
+    D.render_figure(charts.weights_chart({"A": 1.0}))
+    assert calls == [{"theme": None}]
